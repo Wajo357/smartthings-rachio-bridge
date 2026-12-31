@@ -6,7 +6,7 @@ Control your **Rachio Smart Sprinkler Controller** (`Rachio 3`, `Generation 2`, 
 
 ## Quick Links
 - **GitHub Repository:** [https://github.com/Wajo357/smartthings-rachio-bridge](https://github.com/Wajo357/smartthings-rachio-bridge)
-- **SmartThings Edge Channel Invite:** [Enroll in the Wajo357 Shared Edge Channel](https://smartthings.com/invite/admk951x32L0) (Install **Rachio Smart Sprinkler Local Bridge**)
+- **SmartThings Edge Channel Invite:** [Enroll in the Wajo357 Shared Edge Channel](https://smartthings.com/invite/WnllK5ZN382K/invite/WnllK5ZN382K) (Install **Rachio Smart Sprinkler Local Bridge**)
 - **Edge Driver Source Code:** [`edge-driver/`](https://github.com/Wajo357/smartthings-rachio-bridge/tree/main/edge-driver)
 - **Raspberry Pi Bridge Source Code:** [`bridge/`](https://github.com/Wajo357/smartthings-rachio-bridge/tree/main/bridge)
 - **License:** [MIT License](https://github.com/Wajo357/smartthings-rachio-bridge/blob/main/LICENSE)
@@ -37,7 +37,7 @@ chmod +x install.sh
 Enter your Rachio API Access Token and default zone quick-run duration when prompted.
 
 ### 3. Install the SmartThings Edge Driver
-1. Open the [Wajo357 Shared Edge Channel](https://smartthings.com/invite/admk951x32L0), enroll your hub, and install **Rachio Smart Sprinkler Local Bridge**.
+1. Open the [Wajo357 Shared Edge Channel](https://smartthings.com/invite/WnllK5ZN382K/invite/WnllK5ZN382K), enroll your hub, and install **Rachio Smart Sprinkler Local Bridge**.
 2. In the SmartThings app, tap **+ → Add device → Scan for nearby devices**.
 3. Your primary **Rachio Controller** (which also acts as the LAN bridge host) and all enabled sprinkler zones will appear automatically.
 
