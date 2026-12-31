@@ -1,0 +1,35 @@
+name: rachio-bridge-v1
+components:
+  - id: main
+    capabilities:
+      - id: refresh
+        version: 1
+    categories:
+      - name: Hub
+preferences:
+  - name: bridgeIpOverride
+    title: "Pi Bridge IP Override (Optional)"
+    description: "Leave blank for UDP auto-discovery, or enter Pi IP (e.g., 192.168.68.54)"
+    required: false
+    preferenceType: string
+    definition:
+      stringType: text
+      default: ""
+  - name: bridgePort
+    title: "Pi Bridge HTTP Port"
+    description: "Default is 5066"
+    required: true
+    preferenceType: integer
+    definition:
+      minimum: 1024
+      maximum: 65535
+      default: 5066
+  - name: pollInterval
+    title: "State Sync Interval (Seconds)"
+    description: "How often to sync state from Pi bridge (default 10s)"
+    required: true
+    preferenceType: integer
+    definition:
+      minimum: 5
+      maximum: 60
+      default: 10

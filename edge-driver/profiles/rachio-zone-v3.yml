@@ -1,0 +1,17 @@
+name: rachio-zone-v3
+components:
+  - id: main
+    capabilities:
+      - id: switch
+        version: 1
+      - id: valve
+        version: 1
+      - id: yellowdrum27443.runDuration
+        version: 1
+      - id: refresh
+        version: 1
+    categories:
+      - name: Irrigation
+metadata:
+  vid: c7cd2151-37b1-3d4a-bf88-5cce494f42ef
+  mnmn: SmartThingsCommunity

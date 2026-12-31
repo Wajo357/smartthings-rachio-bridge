@@ -1,0 +1,5 @@
+name: 'Rachio Smart Sprinkler Local Bridge'
+packageKey: 'wajo357-rachio-bridge-v1'
+permissions:
+  lan: {}
+  discovery: {}

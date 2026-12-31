@@ -1,0 +1,6 @@
+lanManufacturer:
+  - id: "wajo357-rachio-bridge"
+    deviceLabel: "Rachio Local Bridge"
+    manufacturer: "Wajo357"
+    model: "Rachio LAN Bridge"
+    deviceProfileName: rachio-bridge-v1
