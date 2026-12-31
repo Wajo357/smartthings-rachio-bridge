@@ -11,8 +11,7 @@ local run_duration_cap = capabilities["yellowdrum27443.runDuration"]
 local rain_delay_cap = capabilities["yellowdrum27443.rainDelay"]
 
 local PARENT_DNI = "wajo357-rachio-bridge"
-local PARENT_PROFILE = "rachio-bridge-v1"
-local CTRL_PROFILE = "rachio-controller-v4"
+local CTRL_PROFILE = "rachio-controller-v5"
 local ZONE_PROFILE = "rachio-zone-v3"
 local UDP_PORT = 5067
 local HTTP_TIMEOUT = 4
@@ -129,6 +128,36 @@ local function find_child(driver, rachio_id)
   return nil
 end
 
+local function apply_item_state(device, item)
+  if item.online then
+    device:online()
+  else
+    device:offline()
+  end
+
+  if not is_cmd_held(device, "switch") then
+    if item.switch == "on" then
+      emit_delta(device, "switch", capabilities.switch.switch.on())
+    else
+      emit_delta(device, "switch", capabilities.switch.switch.off())
+    end
+  end
+
+  if not is_cmd_held(device, "valve") then
+    if item.valve == "open" then
+      emit_delta(device, "valve", capabilities.valve.valve.open())
+    else
+      emit_delta(device, "valve", capabilities.valve.valve.closed())
+    end
+  end
+
+  if item.category == "zone" and item.level ~= nil and not is_cmd_held(device, "duration") then
+    emit_delta(device, "duration", run_duration_cap.duration({ value = tonumber(item.level), unit = "min" }))
+  elseif item.category == "controller" and item.level ~= nil and not is_cmd_held(device, "rain_delay") then
+    emit_delta(device, "rain_delay", rain_delay_cap.hours({ value = tonumber(item.level), unit = "hr" }))
+  end
+end
+
 local function sync_devices(driver, parent)
   local base_url = get_bridge_url(parent)
   if not base_url then
@@ -142,60 +171,41 @@ local function sync_devices(driver, parent)
     return
   end
 
-  if payload.online then
-    parent:online()
-  else
-    parent:offline()
-  end
+  local primary_ctrl_assigned = false
 
   for _, item in ipairs(payload.devices) do
-    local child = find_child(driver, item.id)
-    local prof = (item.category == "controller") and CTRL_PROFILE or ZONE_PROFILE
-    if not child then
-      local dni = "rachio-" .. tostring(item.id)
-      log.info(string.format("Creating Rachio device: %s (%s)", item.name, dni))
-      driver:try_create_device({
-        type = "LAN",
-        device_network_id = dni,
-        label = item.name,
-        profile = prof,
-        manufacturer = "Rachio",
-        model = item.model or "Rachio",
-        parent_device_id = parent.id,
-        vendor_provided_label = item.name,
-      })
+    if item.category == "controller" and not primary_ctrl_assigned then
+      primary_ctrl_assigned = true
+      parent:set_field("rachio_id", item.id, { persist = true })
+      if parent:get_field("migrated_prof") ~= CTRL_PROFILE then
+        parent:try_update_metadata({ profile = CTRL_PROFILE, label = item.name })
+        parent:set_field("migrated_prof", CTRL_PROFILE, { persist = true })
+        clear_ev_fields(parent)
+      end
+      apply_item_state(parent, item)
     else
-      if child:get_field("migrated_prof") ~= prof then
-        child:try_update_metadata({ profile = prof })
-        child:set_field("migrated_prof", prof, { persist = true })
-        clear_ev_fields(child)
-      end
-      if item.online then
-        child:online()
+      local child = find_child(driver, item.id)
+      local prof = (item.category == "controller") and CTRL_PROFILE or ZONE_PROFILE
+      if not child then
+        local dni = "rachio-" .. tostring(item.id)
+        log.info(string.format("Creating Rachio device: %s (%s)", item.name, dni))
+        driver:try_create_device({
+          type = "LAN",
+          device_network_id = dni,
+          label = item.name,
+          profile = prof,
+          manufacturer = "Rachio",
+          model = item.model or "Rachio",
+          parent_device_id = parent.id,
+          vendor_provided_label = item.name,
+        })
       else
-        child:offline()
-      end
-
-      if not is_cmd_held(child, "switch") then
-        if item.switch == "on" then
-          emit_delta(child, "switch", capabilities.switch.switch.on())
-        else
-          emit_delta(child, "switch", capabilities.switch.switch.off())
+        if child:get_field("migrated_prof") ~= prof then
+          child:try_update_metadata({ profile = prof })
+          child:set_field("migrated_prof", prof, { persist = true })
+          clear_ev_fields(child)
         end
-      end
-
-      if not is_cmd_held(child, "valve") then
-        if item.valve == "open" then
-          emit_delta(child, "valve", capabilities.valve.valve.open())
-        else
-          emit_delta(child, "valve", capabilities.valve.valve.closed())
-        end
-      end
-
-      if item.category == "zone" and item.level ~= nil and not is_cmd_held(child, "duration") then
-        emit_delta(child, "duration", run_duration_cap.duration({ value = tonumber(item.level), unit = "min" }))
-      elseif item.category == "controller" and item.level ~= nil and not is_cmd_held(child, "rain_delay") then
-        emit_delta(child, "rain_delay", rain_delay_cap.hours({ value = tonumber(item.level), unit = "hr" }))
+        apply_item_state(child, item)
       end
     end
   end
@@ -215,7 +225,15 @@ local function start_sync_loop(driver, parent)
 end
 
 local function get_rachio_id(device)
+  if device.device_network_id == PARENT_DNI then
+    return device:get_field("rachio_id")
+  end
   return device.device_network_id:match("^rachio%-(.+)$")
+end
+
+local function is_zone_device(device)
+  local rid = get_rachio_id(device)
+  return rid ~= nil and rid:match("^zone%-") ~= nil
 end
 
 local function dispatch_command(driver, device, command_name, value)
@@ -239,7 +257,7 @@ end
 local function handle_on(driver, device)
   set_cmd_hold(device, "switch")
   emit_delta(device, "switch", capabilities.switch.switch.on())
-  if device.device_network_id:match("^rachio%-zone%-") then
+  if is_zone_device(device) then
     set_cmd_hold(device, "valve")
     emit_delta(device, "valve", capabilities.valve.valve.open())
   end
@@ -249,7 +267,7 @@ end
 local function handle_off(driver, device)
   set_cmd_hold(device, "switch")
   emit_delta(device, "switch", capabilities.switch.switch.off())
-  if device.device_network_id:match("^rachio%-zone%-") then
+  if is_zone_device(device) then
     set_cmd_hold(device, "valve")
     emit_delta(device, "valve", capabilities.valve.valve.closed())
   end
@@ -267,7 +285,7 @@ end
 local function handle_close(driver, device)
   set_cmd_hold(device, "valve")
   emit_delta(device, "valve", capabilities.valve.valve.closed())
-  if device.device_network_id:match("^rachio%-zone%-") then
+  if is_zone_device(device) then
     set_cmd_hold(device, "switch")
     emit_delta(device, "switch", capabilities.switch.switch.off())
   end
@@ -304,26 +322,26 @@ local function discovery_handler(driver, _, should_continue)
     driver:try_create_device({
       type = "LAN",
       device_network_id = PARENT_DNI,
-      label = "Rachio Local Bridge",
-      profile = PARENT_PROFILE,
+      label = "Rachio Controller",
+      profile = CTRL_PROFILE,
       manufacturer = "Wajo357",
       model = "Rachio LAN Bridge",
-      vendor_provided_label = "Rachio Local Bridge",
+      vendor_provided_label = "Rachio Controller",
     })
   end
 end
 
 local function device_init(driver, device)
   if device.device_network_id == PARENT_DNI then
-    device:try_update_metadata({ profile = PARENT_PROFILE })
+    device:try_update_metadata({ profile = CTRL_PROFILE })
     if discovered_ip then
       device:set_field("discovered_ip", discovered_ip, { persist = true })
     end
+    clear_ev_fields(device)
     device:online()
     start_sync_loop(driver, device)
   else
-    local prof = device.device_network_id:match("^rachio%-ctrl%-") and CTRL_PROFILE or ZONE_PROFILE
-    device:try_update_metadata({ profile = prof })
+    device:try_update_metadata({ profile = ZONE_PROFILE })
     clear_ev_fields(device)
     device:online()
   end

@@ -3,4 +3,4 @@ lanManufacturer:
     deviceLabel: "Rachio Local Bridge"
     manufacturer: "Wajo357"
     model: "Rachio LAN Bridge"
-    deviceProfileName: rachio-bridge-v1
+    deviceProfileName: rachio-controller-v5

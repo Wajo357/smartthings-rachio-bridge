@@ -1,11 +1,17 @@
-name: rachio-bridge-v1
+name: rachio-controller-v5
 components:
   - id: main
     capabilities:
+      - id: switch
+        version: 1
+      - id: valve
+        version: 1
+      - id: yellowdrum27443.rainDelay
+        version: 1
       - id: refresh
         version: 1
     categories:
-      - name: Hub
+      - name: Irrigation
 preferences:
   - name: bridgeIpOverride
     title: "Pi Bridge IP Override (Optional)"
@@ -33,3 +39,6 @@ preferences:
       minimum: 5
       maximum: 60
       default: 10
+metadata:
+  vid: c8a7dea4-3c11-3ec4-a750-1de48676435c
+  mnmn: SmartThingsCommunity
