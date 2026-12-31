@@ -43,3 +43,16 @@ Enter your Rachio API Access Token and default zone quick-run duration when prom
 
 ## License
 Distributed under the [MIT License](https://github.com/Wajo357/smartthings-rachio-bridge/blob/main/LICENSE).
+
+## Sample SmartThings Routines
+- **Rain Sensor Standby:** *If* weather station or soil moisture sensor detects rain → *Then* turn **Off** **Rachio Lawn Controller** (places controller into Standby Mode so scheduled watering is paused) and set **Rain Delay (Hours)** to `24 hr`.
+- **Custom Morning Drip Soak:** *If* time is `6:00 AM` on Monday/Wednesday/Friday → *Then* set **Zone 5: Rear Drips** **Run Duration (Minutes)** to `20 min` and turn **On** **Zone 5: Rear Drips**.
+- **Backyard Party / Lawn Mowing Pause:** *If* "Backyard Guests" virtual switch turns **On** → *Then* **Close** **Rachio Lawn Controller** valve (immediately stops any active watering) and turn **Off** **Rachio Lawn Controller** (Standby Mode).
+- **Motion-Activated Deer Deterrent:** *If* outdoor motion sensor detects motion between `11:00 PM` and `5:00 AM` → *Then* set **Zone 2: Front Rotors** **Run Duration (Minutes)** to `2 min` and turn **On** **Zone 2: Front Rotors**.
+
+## Troubleshooting
+- **Bridge not found during scan:** Open **Rachio Local Bridge → Settings (⋮)** in the SmartThings app and enter your Raspberry Pi's static IP (`192.168.68.54`) in **Pi Bridge IP Override**.
+- **Check Pi service logs:**
+  ```bash
+  sudo journalctl -u rachio-bridge.service -n 50 --no-pager
+  ```
